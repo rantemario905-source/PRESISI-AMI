@@ -6,7 +6,7 @@
  * audit (koreksi_presensi) oleh RPC `koreksi_presensi`.
  * ==========================================================================
  */
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react'
 import { useAuth } from '../../context/AuthContext.jsx'
 import { ambilAuditKoreksi, ambilPresensiPeriode } from '../../services/correctionService.js'
 import {
@@ -60,18 +60,21 @@ export default function KoreksiPresensi() {
   const [pilih, setPilih] = useState(null)
   const [pilihPengaduan, setPilihPengaduan] = useState(null)
 
+  // Ketikan langsung tampil di kotak; penyaringan daftar menyusul tanpa menahan input.
+  const cariTertunda = useDeferredValue(cari)
+
   const daftarTersaring = useMemo(() => {
-    const kata = cari.trim().toLowerCase()
+    const kata = cariTertunda.trim().toLowerCase()
     if (!kata) return daftar
     return daftar.filter((baris) =>
       `${baris.pegawai?.nama ?? ''} ${baris.pegawai?.unit_kerja ?? ''}`
         .toLowerCase()
         .includes(kata),
     )
-  }, [cari, daftar])
+  }, [cariTertunda, daftar])
 
   const auditTersaring = useMemo(() => {
-    const kata = cari.trim().toLowerCase()
+    const kata = cariTertunda.trim().toLowerCase()
     if (!kata) return audit
     return audit.filter((baris) =>
       `${baris.presensi?.pegawai?.nama ?? ''} ${baris.pegawai?.nama ?? ''} ${
@@ -80,17 +83,17 @@ export default function KoreksiPresensi() {
         .toLowerCase()
         .includes(kata),
     )
-  }, [audit, cari])
+  }, [audit, cariTertunda])
 
   const pengaduanTersaring = useMemo(() => {
-    const kata = cari.trim().toLowerCase()
+    const kata = cariTertunda.trim().toLowerCase()
     if (!kata) return pengaduan
     return pengaduan.filter((baris) =>
       `${baris.pegawai_nama ?? ''} ${baris.unit_kerja ?? ''}`
         .toLowerCase()
         .includes(kata),
     )
-  }, [cari, pengaduan])
+  }, [cariTertunda, pengaduan])
 
   const muatPengaduan = useCallback(async () => {
     setMemuatPengaduan(true)
@@ -262,14 +265,14 @@ export default function KoreksiPresensi() {
         </div>
         <p className="text-[11px] font-semibold text-slate-500 sm:text-xs">
           {tab === 'data'
-            ? cari
+            ? cariTertunda
               ? `${daftarTersaring.length} dari ${daftar.length} presensi`
               : `${daftar.length} presensi`
             : tab === 'pengaduan'
-              ? cari
+              ? cariTertunda
                 ? `${pengaduanTersaring.length} dari ${pengaduan.length} pengaduan`
                 : `${pengaduan.length} pengaduan`
-              : cari
+              : cariTertunda
                 ? `${auditTersaring.length} dari ${audit.length} koreksi`
                 : `${audit.length} koreksi`}
         </p>

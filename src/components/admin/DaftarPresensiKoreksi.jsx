@@ -2,7 +2,7 @@
  * Daftar presensi pada halaman Koreksi Presensi.
  * Dibatasi dengan memo agar tidak ikut dirender ulang saat form koreksi berubah.
  */
-import { memo } from 'react'
+import { memo, useEffect, useState } from 'react'
 import { formatJam, formatTanggalRingkas } from '../../utils/format.js'
 import { varianStatusKehadiran } from '../../utils/status.js'
 import { bersihkanAlasanKoreksi } from '../../utils/laporan.js'
@@ -10,12 +10,21 @@ import { Badge, Button } from '../ui/index.js'
 
 const jamSingkat = (iso) => (iso ? formatJam(iso).replace(' WITA', '') : '—')
 
+const BATAS_AWAL = 60
+
 function DaftarPresensiKoreksi({ daftar, onKoreksi }) {
+  const [batas, setBatas] = useState(BATAS_AWAL)
+  const tampil = daftar.length > batas ? daftar.slice(0, batas) : daftar
+
+  useEffect(() => {
+    setBatas(BATAS_AWAL)
+  }, [daftar])
+
   return (
     <>
       {/* HP: kartu presensi */}
       <div className="divide-y divide-slate-100 md:hidden">
-        {daftar.map((baris) => (
+        {tampil.map((baris) => (
           <article key={baris.id} className="px-4 py-3.5">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
@@ -92,7 +101,7 @@ function DaftarPresensiKoreksi({ daftar, onKoreksi }) {
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
-            {daftar.map((baris) => (
+            {tampil.map((baris) => (
               <tr key={baris.id} className="align-top hover:bg-slate-50/70">
                 <td className="whitespace-nowrap px-5 py-3 text-slate-700">
                   {formatTanggalRingkas(baris.tanggal)}
@@ -140,6 +149,21 @@ function DaftarPresensiKoreksi({ daftar, onKoreksi }) {
           </tbody>
         </table>
       </div>
+
+      {daftar.length > batas && (
+        <div className="flex flex-col items-center gap-2 border-t border-slate-200 px-4 py-3 sm:flex-row sm:justify-between">
+          <p className="text-[11px] font-semibold text-slate-500">
+            Menampilkan {tampil.length} dari {daftar.length} baris
+          </p>
+          <Button
+            size="sm"
+            variant="lembut"
+            onClick={() => setBatas((nilai) => nilai + BATAS_AWAL)}
+          >
+            Tampilkan lebih banyak
+          </Button>
+        </div>
+      )}
     </>
   )
 }

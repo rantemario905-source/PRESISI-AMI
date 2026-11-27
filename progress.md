@@ -37,7 +37,16 @@
 
 ## 1. Status Terkini
 
-**Pekerjaan terbaru (2026-11-15, di-commit `1593693` & di-push 2026-11-18):** **teks peringatan Jadwal
+**Pekerjaan terbaru (2026-11-27, belum di-commit):** **lag pencarian nama di
+Koreksi Presensi**. `KoreksiPresensi.jsx` memakai `useDeferredValue(cari)`:
+ketikan tetap tampil instan di kotak, penyaringan daftar menyusul tanpa menahan
+input. `DaftarPresensiKoreksi.jsx` membatasi tampilan **60 baris** + tombol
+**Tampilkan lebih banyak** (batas kembali 60 saat daftar hasil filter berubah),
+sehingga DOM turun dari ±3.558 baris (±35 ribu node) menjadi ±120 baris.
+Tanpa perubahan service, RPC, maupun DB. `npm run lint` bersih,
+`npm test` **96/96**, `npm run build` lulus **12,66 dtk**.
+
+**Pekerjaan sebelumnya (2026-11-15, di-commit `1593693` & di-push 2026-11-18):** **teks peringatan Jadwal
 Shift**. Kalimat "Sel kosong berarti belum dijadwalkan, bukan libur" bertentangan
 dengan laporan: `susunBarisLaporan()` menandai pegawai shift tanpa `jadwal_shift`
 sebagai `libur: true` (`jenisLibur: 'shift'`) sehingga dicetak **Libur Shift /
@@ -1001,6 +1010,37 @@ dan `verifikasi_18` untuk hapus grup kosong.
 ---
 
 ## 3. Log Kronologis Pekerjaan
+
+### 2026-11-27 WITA — Lag pencarian nama di Koreksi Presensi
+
+**Perubahan**
+- `src/pages/admin/KoreksiPresensi.jsx`: kata kunci pencarian memakai
+  `useDeferredValue(cari)`; kotak input tetap memakai `cari` sehingga ketikan
+  tampil tanpa jeda, sedangkan penyaringan (`daftarTersaring`,
+  `auditTersaring`, `pengaduanTersaring`) dan hitungan toolbar memakai
+  `cariTertunda`. `React.memo` pada daftar kembali berfungsi karena prop tidak
+  berubah sampai penyaringan selesai.
+- `src/components/admin/DaftarPresensiKoreksi.jsx`: tampilan dibatasi
+  `BATAS_AWAL = 60` baris (kedua tata letak HP dan desktop) dengan penanda
+  "Menampilkan N dari M baris" + tombol **Tampilkan lebih banyak**; batas
+  kembali 60 setiap `daftar` hasil filter berubah.
+- Penyebab lag: 1.779 baris × dua tata letak (kartu HP + tabel desktop)
+  dirender ulang setiap huruf (±35 ribu node DOM). Penyaringan string sendiri
+  hanya ±1 ms.
+
+**File**
+- `src/pages/admin/KoreksiPresensi.jsx`,
+  `src/components/admin/DaftarPresensiKoreksi.jsx`, `AGENTS.md`, `progress.md`
+
+**Verifikasi**
+- `npm run lint` bersih, `npm test` **96/96**, `npm run build` lulus **12,66 dtk**.
+
+**Catatan/risiko**
+- Tanpa perubahan service, RPC, atau migrasi DB; tombol **Koreksi** tetap
+  membuka baris yang sama.
+- Tab **Audit Trail** dan **Riwayat Pengaduan** ikut memakai kata kunci tertunda,
+  tetapi daftarnya belum dibatasi 60 baris.
+- Uji manual (ketik nama, tombol Tampilkan lebih banyak) belum dijalankan.
 
 ### 2026-11-18 WITA — Commit & push teks peringatan Jadwal Shift
 
