@@ -12,6 +12,7 @@
  * ==========================================================================
  */
 import { useCallback, useEffect, useState } from 'react'
+import { useMediaQuery } from '../../hooks/useMediaQuery.js'
 import { useOutletContext } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext.jsx'
 import {
@@ -121,6 +122,7 @@ export default function PengajuanIzin({ mode = 'superadmin', kategori = 'dinas-s
   const [cariPegawai, setCariPegawai] = useState(null)
   const [bukaPegawai, setBukaPegawai] = useState(false)
   const [cariDinas, setCariDinas] = useState('')
+  const layarLebar = useMediaQuery('(min-width: 768px)')
 
   const pegawaiUnitSaya = adalahKepala
     ? pegawai.filter((p) => unitDikelola.includes(p.unit_kerja))
@@ -564,185 +566,80 @@ export default function PengajuanIzin({ mode = 'superadmin', kategori = 'dinas-s
         ) : (
           <>
             {/* HP: kartu per grup */}
-            <div className="divide-y divide-slate-100 md:hidden">
-              {daftar.map((grup) => (
-                <article key={grup.grup_id} className="px-4 py-4">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <p className="text-sm font-bold leading-snug text-slate-800">
-                        {namaAnggota(grup)}
-                      </p>
-                      <p className="mt-0.5 text-xs text-slate-500">{unitAnggota(grup)}</p>
-                    </div>
-                    <Badge variant={varianStatusIzin(grup.status)}>
-                      {labelStatusIzin(grup.status)}
-                    </Badge>
-                  </div>
-
-                  <div className="mt-2 flex flex-wrap items-center gap-2">
-                    <Badge variant={varianJenisIzin(grup.jenis)}>{labelJenis(grup.jenis)}</Badge>
-                    <TampilanPeriode mulai={grup.tanggal_mulai} selesai={grup.tanggal_selesai} />
-                    {grup.jenis === 'Dinas Luar' && (
-                      <span className="text-[11px] font-semibold text-slate-400">
-                        {grup.jumlah_anggota} pegawai
-                      </span>
-                    )}
-                  </div>
-
-                  {grup.alasan && (
-                    <p className="mt-2 line-clamp-3 text-xs leading-relaxed text-slate-500">
-                      {grup.alasan}
-                    </p>
-                  )}
-
-                  <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
-                    {grup.dokumen_path ? (
-                      <button
-                        type="button"
-                        onClick={() => lihatDokumen(grup.dokumen_path)}
-                        disabled={dokumenMembuka === grup.dokumen_path}
-                        className="font-semibold text-sky-700 underline disabled:opacity-50"
-                      >
-                        {dokumenMembuka === grup.dokumen_path ? 'Membuka…' : 'Lihat dokumen'}
-                      </button>
-                    ) : (
-                      <span className={grup.jenis === 'Cuti' ? 'text-slate-400' : 'font-semibold text-red-600'}>
-                        {grup.jenis === 'Cuti' ? 'Tanpa dokumen' : 'Dokumen belum ada'}
-                      </span>
-                    )}
-                  </div>
-
-                  {grup.catatan_admin && (
-                    <p className="mt-2 rounded-lg bg-slate-50 px-2.5 py-2 text-xs leading-relaxed text-slate-600">
-                      <span className="font-semibold">Catatan admin:</span> {grup.catatan_admin}
-                    </p>
-                  )}
-                  {grup.alasan_pembatalan && (
-                    <p className="mt-2 rounded-lg bg-red-50 px-2.5 py-2 text-xs leading-relaxed text-red-700">
-                      <span className="font-semibold">Alasan batal:</span> {grup.alasan_pembatalan}
-                    </p>
-                  )}
-
-                  <div className="mt-3 grid grid-cols-2 gap-2">
-                    {grup.status === 'menunggu' && (
-                      <>
-                        {bolehKelolaGrup(grup) && (
-                          <>
-                            <Button size="sm" variant="sekunder" onClick={() => bukaFormUbah(grup)}>
-                              Ubah
-                            </Button>
-                            <Button size="sm" variant="bahayaLembut" onClick={() => bukaBatal(grup)}>
-                              Batalkan
-                            </Button>
-                          </>
-                        )}
-                        {!adalahKepala && (
-                          <>
-                            <Button size="sm" variant="sukses" onClick={() => bukaAksi(grup, 'disetujui')}>
-                              Setujui
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="bahayaLembut"
-                              onClick={() => bukaAksi(grup, 'ditolak')}
-                            >
-                              Tolak
-                            </Button>
-                          </>
-                        )}
-                      </>
-                    )}
-                    {grup.status === 'disetujui' && !adalahKepala && (
-                      <Button
-                        size="sm"
-                        variant="bahayaLembut"
-                        className="col-span-2"
-                        onClick={() => bukaBatal(grup)}
-                      >
-                        Batalkan Persetujuan
-                      </Button>
-                    )}
-                  </div>
-                </article>
-              ))}
-            </div>
-
-            {/* Desktop: tabel per grup */}
-            <div className="hidden overflow-x-auto md:block">
-              <table className="tabel-data w-full min-w-[980px] text-left text-sm">
-                <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
-                  <tr>
-                    <th className="px-4 py-3 font-semibold">Pegawai</th>
-                    <th className="px-4 py-3 font-semibold">Jenis</th>
-                    <th className="px-4 py-3 font-semibold">Periode</th>
-                    <th className="px-4 py-3 font-semibold">Keterangan</th>
-                    <th className="px-4 py-3 font-semibold">Dokumen</th>
-                    <th className="px-4 py-3 font-semibold">Status</th>
-                    <th className="px-4 py-3 text-right font-semibold">Aksi</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {daftar.map((grup) => (
-                    <tr key={grup.grup_id} className="align-top hover:bg-slate-50/70">
-                      <td className="px-4 py-3">
-                        <p className="max-w-[260px] font-semibold text-slate-800">
+            {!layarLebar && (
+              <div className="divide-y divide-slate-100 md:hidden">
+                {daftar.map((grup) => (
+                  <article key={grup.grup_id} className="px-4 py-4">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="text-sm font-bold leading-snug text-slate-800">
                           {namaAnggota(grup)}
                         </p>
-                        <p className="text-xs text-slate-500">{unitAnggota(grup)}</p>
-                      </td>
-                      <td className="px-4 py-3">
-                        <Badge variant={varianJenisIzin(grup.jenis)}>{labelJenis(grup.jenis)}</Badge>
-                      </td>
-                      <td className="w-[190px] px-4 py-3">
-                        <TampilanPeriode mulai={grup.tanggal_mulai} selesai={grup.tanggal_selesai} />
-                      </td>
-                      <td className="max-w-[220px] px-4 py-3 text-xs text-slate-600">
-                        <p className="line-clamp-2 leading-relaxed" title={grup.alasan || undefined}>
-                          {grup.alasan || '—'}
-                        </p>
-                        {grup.catatan_admin && (
-                          <p
-                            className="mt-1 line-clamp-1 text-[11px] font-semibold text-slate-500"
-                            title={grup.catatan_admin}
-                          >
-                            Catatan admin: {grup.catatan_admin}
-                          </p>
-                        )}
-                      </td>
-                      <td className="px-4 py-3 text-xs">
-                        {grup.dokumen_path ? (
-                          <button
-                            type="button"
-                            className="font-semibold text-sky-700 hover:underline disabled:opacity-50"
-                            onClick={() => lihatDokumen(grup.dokumen_path)}
-                            disabled={dokumenMembuka === grup.dokumen_path}
-                          >
-                            {dokumenMembuka === grup.dokumen_path ? 'Membuka…' : 'Lihat'}
-                          </button>
-                        ) : (
-                          <span className={grup.jenis === 'Cuti' ? 'text-slate-400' : 'font-semibold text-red-600'}>
-                            {grup.jenis === 'Cuti' ? 'Opsional' : 'Belum ada'}
-                          </span>
-                        )}
-                      </td>
-                      <td className="px-4 py-3">
-                        <Badge variant={varianStatusIzin(grup.status)}>
-                          {labelStatusIzin(grup.status)}
-                        </Badge>
-                      </td>
-                      <td className="px-4 py-3">
-                        <div className="flex flex-wrap justify-end gap-2">
-                          {grup.status === 'menunggu' && bolehKelolaGrup(grup) && (
-                            <Button size="sm" variant="sekunder" onClick={() => bukaFormUbah(grup)}>
-                              Ubah
-                            </Button>
+                        <p className="mt-0.5 text-xs text-slate-500">{unitAnggota(grup)}</p>
+                      </div>
+                      <Badge variant={varianStatusIzin(grup.status)}>
+                        {labelStatusIzin(grup.status)}
+                      </Badge>
+                    </div>
+
+                    <div className="mt-2 flex flex-wrap items-center gap-2">
+                      <Badge variant={varianJenisIzin(grup.jenis)}>{labelJenis(grup.jenis)}</Badge>
+                      <TampilanPeriode mulai={grup.tanggal_mulai} selesai={grup.tanggal_selesai} />
+                      {grup.jenis === 'Dinas Luar' && (
+                        <span className="text-[11px] font-semibold text-slate-400">
+                          {grup.jumlah_anggota} pegawai
+                        </span>
+                      )}
+                    </div>
+
+                    {grup.alasan && (
+                      <p className="mt-2 line-clamp-3 text-xs leading-relaxed text-slate-500">
+                        {grup.alasan}
+                      </p>
+                    )}
+
+                    <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+                      {grup.dokumen_path ? (
+                        <button
+                          type="button"
+                          onClick={() => lihatDokumen(grup.dokumen_path)}
+                          disabled={dokumenMembuka === grup.dokumen_path}
+                          className="font-semibold text-sky-700 underline disabled:opacity-50"
+                        >
+                          {dokumenMembuka === grup.dokumen_path ? 'Membuka…' : 'Lihat dokumen'}
+                        </button>
+                      ) : (
+                        <span className={grup.jenis === 'Cuti' ? 'text-slate-400' : 'font-semibold text-red-600'}>
+                          {grup.jenis === 'Cuti' ? 'Tanpa dokumen' : 'Dokumen belum ada'}
+                        </span>
+                      )}
+                    </div>
+
+                    {grup.catatan_admin && (
+                      <p className="mt-2 rounded-lg bg-slate-50 px-2.5 py-2 text-xs leading-relaxed text-slate-600">
+                        <span className="font-semibold">Catatan admin:</span> {grup.catatan_admin}
+                      </p>
+                    )}
+                    {grup.alasan_pembatalan && (
+                      <p className="mt-2 rounded-lg bg-red-50 px-2.5 py-2 text-xs leading-relaxed text-red-700">
+                        <span className="font-semibold">Alasan batal:</span> {grup.alasan_pembatalan}
+                      </p>
+                    )}
+
+                    <div className="mt-3 grid grid-cols-2 gap-2">
+                      {grup.status === 'menunggu' && (
+                        <>
+                          {bolehKelolaGrup(grup) && (
+                            <>
+                              <Button size="sm" variant="sekunder" onClick={() => bukaFormUbah(grup)}>
+                                Ubah
+                              </Button>
+                              <Button size="sm" variant="bahayaLembut" onClick={() => bukaBatal(grup)}>
+                                Batalkan
+                              </Button>
+                            </>
                           )}
-                          {grup.status === 'menunggu' && bolehKelolaGrup(grup) && (
-                            <Button size="sm" variant="bahayaLembut" onClick={() => bukaBatal(grup)}>
-                              Batalkan
-                            </Button>
-                          )}
-                          {grup.status === 'menunggu' && !adalahKepala && (
+                          {!adalahKepala && (
                             <>
                               <Button size="sm" variant="sukses" onClick={() => bukaAksi(grup, 'disetujui')}>
                                 Setujui
@@ -756,21 +653,130 @@ export default function PengajuanIzin({ mode = 'superadmin', kategori = 'dinas-s
                               </Button>
                             </>
                           )}
-                          {grup.status === 'disetujui' && !adalahKepala && (
-                            <Button size="sm" variant="bahayaLembut" onClick={() => bukaBatal(grup)}>
-                              Batalkan
-                            </Button>
-                          )}
-                          {grup.status !== 'menunggu' && grup.status !== 'disetujui' && (
-                            <span className="text-xs text-slate-400">Selesai</span>
-                          )}
-                        </div>
-                      </td>
+                        </>
+                      )}
+                      {grup.status === 'disetujui' && !adalahKepala && (
+                        <Button
+                          size="sm"
+                          variant="bahayaLembut"
+                          className="col-span-2"
+                          onClick={() => bukaBatal(grup)}
+                        >
+                          Batalkan Persetujuan
+                        </Button>
+                      )}
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
+
+            {/* Desktop: tabel per grup */}
+            {layarLebar && (
+              <div className="hidden overflow-x-auto md:block">
+                <table className="tabel-data w-full min-w-[980px] text-left text-sm">
+                  <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+                    <tr>
+                      <th className="px-4 py-3 font-semibold">Pegawai</th>
+                      <th className="px-4 py-3 font-semibold">Jenis</th>
+                      <th className="px-4 py-3 font-semibold">Periode</th>
+                      <th className="px-4 py-3 font-semibold">Keterangan</th>
+                      <th className="px-4 py-3 font-semibold">Dokumen</th>
+                      <th className="px-4 py-3 font-semibold">Status</th>
+                      <th className="px-4 py-3 text-right font-semibold">Aksi</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {daftar.map((grup) => (
+                      <tr key={grup.grup_id} className="align-top hover:bg-slate-50/70">
+                        <td className="px-4 py-3">
+                          <p className="max-w-[260px] font-semibold text-slate-800">
+                            {namaAnggota(grup)}
+                          </p>
+                          <p className="text-xs text-slate-500">{unitAnggota(grup)}</p>
+                        </td>
+                        <td className="px-4 py-3">
+                          <Badge variant={varianJenisIzin(grup.jenis)}>{labelJenis(grup.jenis)}</Badge>
+                        </td>
+                        <td className="w-[190px] px-4 py-3">
+                          <TampilanPeriode mulai={grup.tanggal_mulai} selesai={grup.tanggal_selesai} />
+                        </td>
+                        <td className="max-w-[220px] px-4 py-3 text-xs text-slate-600">
+                          <p className="line-clamp-2 leading-relaxed" title={grup.alasan || undefined}>
+                            {grup.alasan || '—'}
+                          </p>
+                          {grup.catatan_admin && (
+                            <p
+                              className="mt-1 line-clamp-1 text-[11px] font-semibold text-slate-500"
+                              title={grup.catatan_admin}
+                            >
+                              Catatan admin: {grup.catatan_admin}
+                            </p>
+                          )}
+                        </td>
+                        <td className="px-4 py-3 text-xs">
+                          {grup.dokumen_path ? (
+                            <button
+                              type="button"
+                              className="font-semibold text-sky-700 hover:underline disabled:opacity-50"
+                              onClick={() => lihatDokumen(grup.dokumen_path)}
+                              disabled={dokumenMembuka === grup.dokumen_path}
+                            >
+                              {dokumenMembuka === grup.dokumen_path ? 'Membuka…' : 'Lihat'}
+                            </button>
+                          ) : (
+                            <span className={grup.jenis === 'Cuti' ? 'text-slate-400' : 'font-semibold text-red-600'}>
+                              {grup.jenis === 'Cuti' ? 'Opsional' : 'Belum ada'}
+                            </span>
+                          )}
+                        </td>
+                        <td className="px-4 py-3">
+                          <Badge variant={varianStatusIzin(grup.status)}>
+                            {labelStatusIzin(grup.status)}
+                          </Badge>
+                        </td>
+                        <td className="px-4 py-3">
+                          <div className="flex flex-wrap justify-end gap-2">
+                            {grup.status === 'menunggu' && bolehKelolaGrup(grup) && (
+                              <Button size="sm" variant="sekunder" onClick={() => bukaFormUbah(grup)}>
+                                Ubah
+                              </Button>
+                            )}
+                            {grup.status === 'menunggu' && bolehKelolaGrup(grup) && (
+                              <Button size="sm" variant="bahayaLembut" onClick={() => bukaBatal(grup)}>
+                                Batalkan
+                              </Button>
+                            )}
+                            {grup.status === 'menunggu' && !adalahKepala && (
+                              <>
+                                <Button size="sm" variant="sukses" onClick={() => bukaAksi(grup, 'disetujui')}>
+                                  Setujui
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  variant="bahayaLembut"
+                                  onClick={() => bukaAksi(grup, 'ditolak')}
+                                >
+                                  Tolak
+                                </Button>
+                              </>
+                            )}
+                            {grup.status === 'disetujui' && !adalahKepala && (
+                              <Button size="sm" variant="bahayaLembut" onClick={() => bukaBatal(grup)}>
+                                Batalkan
+                              </Button>
+                            )}
+                            {grup.status !== 'menunggu' && grup.status !== 'disetujui' && (
+                              <span className="text-xs text-slate-400">Selesai</span>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </>
         )}
       </section>

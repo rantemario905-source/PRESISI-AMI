@@ -37,8 +37,21 @@
 
 ## 1. Status Terkini
 
-**Pekerjaan terbaru (2026-11-27, belum di-commit):** **lag pencarian nama di
-Koreksi Presensi**. `KoreksiPresensi.jsx` memakai `useDeferredValue(cari)`:
+**Pekerjaan terbaru (2026-11-27, belum di-commit):** **beban render Jadwal Shift
+dan pencarian Pengaduan Presensi**. Hook baru `src/hooks/useMediaQuery.js`
+memakai `useSyncExternalStore` sehingga tata letak HP dan desktop tidak lagi
+dibuat bersamaan: `JadwalShift.jsx` (grid ±35 pegawai × 31 hari × 2 tata letak,
+kini satu) dan `PengajuanIzin.jsx` hanya merender tata letak yang berlaku,
+dominan dipotong separuh tanpa mengubah tampilan. `PengaduanKepala.jsx`
+memakai `useDeferredValue(cari)` agar ketikan tidak menunggu penyaringan daftar.
+**Rekapitulasi sengaja tidak diubah**: tabel desktopnya memakai `print:block`
+dan menjadi satu-satunya bentuk cetak, sehingga merender kondisional akan
+menghilangkan tabel saat mencetak dari HP. Tidak ada perubahan service, RPC,
+atau DB. `npm run lint` bersih, `npm test` **102/102**, `npm run build` lulus
+**8,99 dtk**. Uji manual lulus (laporan user 2026-11-27).
+
+**Pekerjaan sebelumnya (2026-11-27, di-commit `3d6058d`):** **lag pencarian
+nama di Koreksi Presensi**. `KoreksiPresensi.jsx` memakai `useDeferredValue(cari)`:
 ketikan tetap tampil instan di kotak, penyaringan daftar menyusul tanpa menahan
 input. `DaftarPresensiKoreksi.jsx` membatasi tampilan **60 baris** + tombol
 **Tampilkan lebih banyak** (batas kembali 60 saat daftar hasil filter berubah),
@@ -1010,6 +1023,43 @@ dan `verifikasi_18` untuk hapus grup kosong.
 ---
 
 ## 3. Log Kronologis Pekerjaan
+
+### 2026-11-27 WITA — Tata letak ganda & pencarian Pengaduan Presensi
+
+**Perubahan**
+- Hook baru `src/hooks/useMediaQuery.js` (`useSyncExternalStore` +
+  `matchMedia`) agar hanya satu tata letak yang dibuat.
+- `src/pages/admin/JadwalShift.jsx`: grid desktop dan daftar HP dibungkus
+  `{layarLebar && …}` / `{!layarLebar && …}` — beban render separuh
+  (±35 pegawai × 31 hari tadinya dibuat dua kali). Kelas `md:hidden` /
+  `hidden md:block` dipertahankan sebagai jaring pengaman.
+- `src/pages/admin/PengajuanIzin.jsx`: perlakuan sama untuk kartu HP dan tabel
+  desktop daftar pengajuan.
+- `src/pages/admin/PengaduanKepala.jsx`: `useDeferredValue(cari)` pada
+  penyaringan dan hitungan toolbar.
+
+**File**
+- `src/hooks/useMediaQuery.js` (baru), `src/pages/admin/JadwalShift.jsx`,
+  `src/pages/admin/PengajuanIzin.jsx`, `src/pages/admin/PengaduanKepala.jsx`,
+  `AGENTS.md`, `progress.md`
+
+**Verifikasi**
+- `npm run lint` bersih, `npm test` **102/102** (6 uji baru
+  `tests/mediaQuery.test.js`), `npm run build` lulus **8,99 dtk**.
+
+**Catatan/risiko**
+- `Rekapitulasi.jsx` **sengaja tidak diubah**: tabel desktopnya memakai
+  `print:block` dan merupakan satu-satunya bentuk cetak, sehingga merender
+  kondisional akan menghilangkan tabel saat mencetak dari HP.
+- Hook `src/hooks/useMediaQuery.js` menyediakan `berlanggananMedia`,
+  `cocokMedia`, `berlanggananQuery`, dan `useMediaQuery`. `addEventListener`
+  pada `MediaQueryList` baru ada sejak Safari 14; HP lama hanya punya
+  `addListener`, sehingga ada cadangan eksplisit — tanpa itu halaman gagal
+  dirender (layar putih) di peramban tersebut. Diuji di
+  `tests/mediaQuery.test.js` (6 uji).
+- Uji manual **2026-11-27: lulus** (laporan user) — Jadwal Shift grid/HP dan
+  cetak F4, daftar Pengajuan Izin, pencarian Pengaduan Presensi, serta
+  perpindahan tata letak pada batas 768 px.
 
 ### 2026-11-27 WITA — Lag pencarian nama di Koreksi Presensi
 

@@ -11,6 +11,7 @@
  * ==========================================================================
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useMediaQuery } from '../../hooks/useMediaQuery.js'
 import { useOutletContext } from 'react-router-dom'
 import {
   ambilJadwalRentang,
@@ -294,6 +295,7 @@ export default function JadwalShift({ mode = 'admin' }) {
   )
 
   const pegawaiMobile = pegawaiGrup.find((p) => p.id === pegawaiMobileId)
+  const layarLebar = useMediaQuery('(min-width: 768px)')
   const periodeMasaDepan = !modeKepala || periode >= periodeBulanIni()
 
   const tanggalTemplate = useMemo(() => {
@@ -1006,181 +1008,185 @@ export default function JadwalShift({ mode = 'admin' }) {
               ) : (
                 <>
                   {/* Desktop/tablet: grid */}
-                  <div className="hidden overflow-x-auto md:block">
-                    <table className="w-full min-w-[1180px] border-separate border-spacing-0 text-left text-xs">
-                      <thead>
-                        <tr>
-                          <th className="sticky left-0 z-20 min-w-[160px] border-b border-r border-slate-200 bg-slate-50 px-3 py-2.5 font-semibold text-slate-600">
-                            Pegawai
-                          </th>
-                          {tanggalList.map((tanggal) => {
-                            const hariLibur = liburMap.get(tanggal)
-                            const weekend = akhirPekan(tanggal)
-                            const iniHariIni = tanggal === hariIni()
-                            return (
-                              <th
-                                key={tanggal}
-                                className={`min-w-[38px] border-b border-slate-200 px-1 py-1.5 text-center font-semibold ${
-                                  iniHariIni
-                                    ? 'bg-sky-100 text-sky-800'
-                                    : hariLibur
-                                      ? 'bg-red-50 text-red-700'
-                                      : weekend
-                                        ? 'bg-slate-100 text-slate-500'
-                                        : 'bg-slate-50 text-slate-600'
-                                }`}
-                                title={hariLibur || undefined}
-                              >
-                                <span className="block text-[10px] uppercase leading-none">
-                                  {hariDari(tanggal)}
-                                </span>
-                                <span className="mt-0.5 block text-[11px] tabular-nums leading-none">
-                                  {angkaTanggal(tanggal)}
-                                </span>
-                              </th>
-                            )
-                          })}
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {pegawaiGrup.map((p) => (
-                          <tr key={p.id} className="group">
-                            <td className="sticky left-0 z-10 border-b border-r border-slate-100 bg-white px-3 py-2 group-hover:bg-slate-50">
-                              <p className="truncate text-[12px] font-semibold text-slate-800">
-                                {p.nama}
-                              </p>
-                              <p className="truncate text-[10px] text-slate-400">
-                                {p.unit_kerja}
-                              </p>
-                            </td>
+                  {layarLebar && (
+                    <div className="hidden overflow-x-auto md:block">
+                      <table className="w-full min-w-[1180px] border-separate border-spacing-0 text-left text-xs">
+                        <thead>
+                          <tr>
+                            <th className="sticky left-0 z-20 min-w-[160px] border-b border-r border-slate-200 bg-slate-50 px-3 py-2.5 font-semibold text-slate-600">
+                              Pegawai
+                            </th>
                             {tanggalList.map((tanggal) => {
-                              const baris = jadwalMap.get(`${p.id}|${tanggal}`)
-                              const nama = baris?.shift_master?.nama_shift
                               const hariLibur = liburMap.get(tanggal)
                               const weekend = akhirPekan(tanggal)
-                              const terkunci = !bolehUbahTanggal(tanggal)
+                              const iniHariIni = tanggal === hariIni()
                               return (
-                                <td
+                                <th
                                   key={tanggal}
-                                  className={`border-b border-slate-100 px-0.5 py-1 text-center ${
-                                    hariLibur
-                                      ? 'bg-red-50/40'
-                                      : weekend
-                                        ? 'bg-slate-50/40'
-                                        : ''
+                                  className={`min-w-[38px] border-b border-slate-200 px-1 py-1.5 text-center font-semibold ${
+                                    iniHariIni
+                                      ? 'bg-sky-100 text-sky-800'
+                                      : hariLibur
+                                        ? 'bg-red-50 text-red-700'
+                                        : weekend
+                                          ? 'bg-slate-100 text-slate-500'
+                                          : 'bg-slate-50 text-slate-600'
                                   }`}
+                                  title={hariLibur || undefined}
                                 >
-                                  <button
-                                    type="button"
-                                    onClick={() => bukaSel(p, tanggal)}
-                                    disabled={terkunci}
-                                    className={`inline-flex h-8 w-8 items-center justify-center rounded-md text-[10px] font-bold ring-1 ring-inset transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 disabled:cursor-not-allowed disabled:opacity-40 ${
-                                      nama
-                                        ? KELAS_SHIFT[kunciShift(nama)] ??
-                                          'bg-slate-100 text-slate-700 ring-slate-200 hover:bg-slate-200'
-                                        : 'text-slate-300 ring-transparent hover:bg-sky-50 hover:text-sky-600'
-                                    }`}
-                                    aria-label={`Atur jadwal ${p.nama} tanggal ${formatTanggalRingkas(tanggal)}`}
-                                    title={
-                                      terkunci
-                                        ? alasanTerkunci(tanggal)
-                                        : nama
-                                          ? `${nama} (${jamPendek(
-                                              baris?.shift_master?.jam_mulai,
-                                            )}–${jamPendek(baris?.shift_master?.jam_selesai)})`
-                                          : 'Klik untuk mengatur shift'
-                                    }
-                                  >
-                                    {nama ? singkatanShift(nama) : '+'}
-                                  </button>
-                                </td>
+                                  <span className="block text-[10px] uppercase leading-none">
+                                    {hariDari(tanggal)}
+                                  </span>
+                                  <span className="mt-0.5 block text-[11px] tabular-nums leading-none">
+                                    {angkaTanggal(tanggal)}
+                                  </span>
+                                </th>
                               )
                             })}
                           </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
+                        </thead>
+                        <tbody>
+                          {pegawaiGrup.map((p) => (
+                            <tr key={p.id} className="group">
+                              <td className="sticky left-0 z-10 border-b border-r border-slate-100 bg-white px-3 py-2 group-hover:bg-slate-50">
+                                <p className="truncate text-[12px] font-semibold text-slate-800">
+                                  {p.nama}
+                                </p>
+                                <p className="truncate text-[10px] text-slate-400">
+                                  {p.unit_kerja}
+                                </p>
+                              </td>
+                              {tanggalList.map((tanggal) => {
+                                const baris = jadwalMap.get(`${p.id}|${tanggal}`)
+                                const nama = baris?.shift_master?.nama_shift
+                                const hariLibur = liburMap.get(tanggal)
+                                const weekend = akhirPekan(tanggal)
+                                const terkunci = !bolehUbahTanggal(tanggal)
+                                return (
+                                  <td
+                                    key={tanggal}
+                                    className={`border-b border-slate-100 px-0.5 py-1 text-center ${
+                                      hariLibur
+                                        ? 'bg-red-50/40'
+                                        : weekend
+                                          ? 'bg-slate-50/40'
+                                          : ''
+                                    }`}
+                                  >
+                                    <button
+                                      type="button"
+                                      onClick={() => bukaSel(p, tanggal)}
+                                      disabled={terkunci}
+                                      className={`inline-flex h-8 w-8 items-center justify-center rounded-md text-[10px] font-bold ring-1 ring-inset transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 disabled:cursor-not-allowed disabled:opacity-40 ${
+                                        nama
+                                          ? KELAS_SHIFT[kunciShift(nama)] ??
+                                            'bg-slate-100 text-slate-700 ring-slate-200 hover:bg-slate-200'
+                                          : 'text-slate-300 ring-transparent hover:bg-sky-50 hover:text-sky-600'
+                                      }`}
+                                      aria-label={`Atur jadwal ${p.nama} tanggal ${formatTanggalRingkas(tanggal)}`}
+                                      title={
+                                        terkunci
+                                          ? alasanTerkunci(tanggal)
+                                          : nama
+                                            ? `${nama} (${jamPendek(
+                                                baris?.shift_master?.jam_mulai,
+                                              )}–${jamPendek(baris?.shift_master?.jam_selesai)})`
+                                            : 'Klik untuk mengatur shift'
+                                      }
+                                    >
+                                      {nama ? singkatanShift(nama) : '+'}
+                                    </button>
+                                  </td>
+                                )
+                              })}
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
 
                   {/* HP: pilih pegawai, lalu daftar tanggal */}
-                  <div className="md:hidden">
-                    <div className="border-b border-slate-100 px-4 py-3">
-                      <label className="label-input" htmlFor="jadwal-pegawai-mobile">
-                        Pegawai
-                      </label>
-                      <select
-                        id="jadwal-pegawai-mobile"
-                        className="input-dasar"
-                        value={pegawaiMobileId}
-                        onChange={(e) => setPegawaiMobileId(e.target.value)}
-                      >
-                        {pegawaiGrup.map((p) => (
-                          <option key={p.id} value={p.id}>
-                            {p.nama}
-                          </option>
-                        ))}
-                      </select>
-                      {pegawaiMobile && (
-                        <p className="mt-1.5 text-[11px] text-slate-400">
-                          {pegawaiMobile.nama} · {pegawaiMobile.unit_kerja}
-                        </p>
-                      )}
-                    </div>
+                  {!layarLebar && (
+                    <div className="md:hidden">
+                      <div className="border-b border-slate-100 px-4 py-3">
+                        <label className="label-input" htmlFor="jadwal-pegawai-mobile">
+                          Pegawai
+                        </label>
+                        <select
+                          id="jadwal-pegawai-mobile"
+                          className="input-dasar"
+                          value={pegawaiMobileId}
+                          onChange={(e) => setPegawaiMobileId(e.target.value)}
+                        >
+                          {pegawaiGrup.map((p) => (
+                            <option key={p.id} value={p.id}>
+                              {p.nama}
+                            </option>
+                          ))}
+                        </select>
+                        {pegawaiMobile && (
+                          <p className="mt-1.5 text-[11px] text-slate-400">
+                            {pegawaiMobile.nama} · {pegawaiMobile.unit_kerja}
+                          </p>
+                        )}
+                      </div>
 
-                    <div className="divide-y divide-slate-100">
-                      {tanggalList.map((tanggal) => {
-                        const baris = jadwalMap.get(
-                          `${pegawaiMobile?.id}|${tanggal}`,
-                        )
-                        const hariLibur = liburMap.get(tanggal)
-                        const weekend = akhirPekan(tanggal)
-                        const kunciSimpan = `${pegawaiMobile?.id}|${tanggal}`
-                        const terkunci = !bolehUbahTanggal(tanggal)
-                        return (
-                          <div
-                            key={tanggal}
-                            className={`flex items-center gap-2 px-4 py-2.5 ${
-                              hariLibur
-                                ? 'bg-red-50/40'
-                                : weekend
-                                  ? 'bg-slate-50/60'
-                                  : ''
-                            }`}
-                          >
-                            <div className="min-w-0 flex-1">
-                              <p className="text-[13px] font-semibold text-slate-700">
-                                {hariDari(tanggal)}, {formatTanggalRingkas(tanggal)}
-                              </p>
-                              {hariLibur && (
-                                <p className="truncate text-[10px] font-semibold text-red-600">
-                                  {hariLibur}
-                                </p>
-                              )}
-                            </div>
-                            <select
-                              className="input-dasar w-[8.5rem] shrink-0 py-2 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400"
-                              value={baris?.shift_id ?? ''}
-                              disabled={
-                                terkunci || menyimpanSelKey === kunciSimpan
-                              }
-                              title={terkunci ? alasanTerkunci(tanggal) : undefined}
-                              onChange={(e) =>
-                                ubahSelMobile(tanggal, e.target.value)
-                              }
-                              aria-label={`Shift ${pegawaiMobile?.nama} tanggal ${formatTanggalRingkas(tanggal)}`}
+                      <div className="divide-y divide-slate-100">
+                        {tanggalList.map((tanggal) => {
+                          const baris = jadwalMap.get(
+                            `${pegawaiMobile?.id}|${tanggal}`,
+                          )
+                          const hariLibur = liburMap.get(tanggal)
+                          const weekend = akhirPekan(tanggal)
+                          const kunciSimpan = `${pegawaiMobile?.id}|${tanggal}`
+                          const terkunci = !bolehUbahTanggal(tanggal)
+                          return (
+                            <div
+                              key={tanggal}
+                              className={`flex items-center gap-2 px-4 py-2.5 ${
+                                hariLibur
+                                  ? 'bg-red-50/40'
+                                  : weekend
+                                    ? 'bg-slate-50/60'
+                                    : ''
+                              }`}
                             >
-                              <option value="">— libur —</option>
-                              {master.map((s) => (
-                                <option key={s.id} value={s.id}>
-                                  {s.nama_shift}
-                                </option>
-                              ))}
-                            </select>
-                          </div>
-                        )
-                      })}
+                              <div className="min-w-0 flex-1">
+                                <p className="text-[13px] font-semibold text-slate-700">
+                                  {hariDari(tanggal)}, {formatTanggalRingkas(tanggal)}
+                                </p>
+                                {hariLibur && (
+                                  <p className="truncate text-[10px] font-semibold text-red-600">
+                                    {hariLibur}
+                                  </p>
+                                )}
+                              </div>
+                              <select
+                                className="input-dasar w-[8.5rem] shrink-0 py-2 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400"
+                                value={baris?.shift_id ?? ''}
+                                disabled={
+                                  terkunci || menyimpanSelKey === kunciSimpan
+                                }
+                                title={terkunci ? alasanTerkunci(tanggal) : undefined}
+                                onChange={(e) =>
+                                  ubahSelMobile(tanggal, e.target.value)
+                                }
+                                aria-label={`Shift ${pegawaiMobile?.nama} tanggal ${formatTanggalRingkas(tanggal)}`}
+                              >
+                                <option value="">— libur —</option>
+                                {master.map((s) => (
+                                  <option key={s.id} value={s.id}>
+                                    {s.nama_shift}
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
+                          )
+                        })}
+                      </div>
                     </div>
-                  </div>
+                  )}
                 </>
               )}
             </section>

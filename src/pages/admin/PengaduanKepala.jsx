@@ -6,7 +6,7 @@
  * Setujui (jam pulang boleh disesuaikan) atau tolak dengan catatan wajib.
  * ==========================================================================
  */
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react'
 import { useAuth } from '../../context/AuthContext.jsx'
 import {
   ambilDaftarPengaduan,
@@ -63,15 +63,17 @@ export default function PengaduanKepala() {
     muat()
   }, [muat])
 
+  const cariTertunda = useDeferredValue(cari)
+
   const tersaring = useMemo(() => {
-    const kata = cari.trim().toLowerCase()
+    const kata = cariTertunda.trim().toLowerCase()
     if (!kata) return daftar
     return daftar.filter((baris) =>
       `${baris.pegawai_nama ?? ''} ${baris.unit_kerja ?? ''}`
         .toLowerCase()
         .includes(kata),
     )
-  }, [cari, daftar])
+  }, [cariTertunda, daftar])
 
   const lihatFoto = async (baris) => {
     if (!baris.dokumen_path) return
@@ -147,7 +149,7 @@ export default function PengaduanKepala() {
           </select>
         )}
         <p className="text-[11px] font-semibold text-slate-500 sm:ml-auto sm:text-xs">
-          {cari
+          {cariTertunda
             ? `${tersaring.length} dari ${daftar.length} pengaduan`
             : `${daftar.length} pengaduan`}
         </p>
