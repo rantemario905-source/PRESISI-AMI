@@ -34,7 +34,7 @@ export default function Dashboard() {
 
   const [memuatData, setMemuatData] = useState(true)
   const [galatData, setGalatData] = useState(null)
-  const [statusPerangkat, setStatusPerangkat] = useState('belum_terdaftar')
+  const [statusPerangkat, setStatusPerangkat] = useState(null)
   const [perangkatAktif, setPerangkatAktif] = useState(null)
   const [presensi, setPresensi] = useState(null)
   const [presensiKemarin, setPresensiKemarin] = useState(null)
@@ -83,14 +83,17 @@ export default function Dashboard() {
     setSedangMengajukan(true)
     setPesanAjukan(null)
     try {
-      await ajukanVerifikasiPerangkat({
+      const hasil = await ajukanVerifikasiPerangkat({
         userId: profil.id,
         deviceToken,
         infoPerangkat: infoPerangkat(),
       })
       setPesanAjukan({
         tipe: 'sukses',
-        teks: 'Pengajuan perangkat terkirim. Menunggu persetujuan Admin IT.',
+        teks:
+          hasil?.status === 'approved'
+            ? 'Perangkat ini sudah terverifikasi.'
+            : 'Pengajuan perangkat terkirim. Menunggu persetujuan Admin IT.',
       })
       await muatData()
     } catch (err) {
@@ -153,13 +156,15 @@ export default function Dashboard() {
               <MenuKepala unitKerja={profil.unit_kerja} />
             )}
 
-            {/* Bila perangkat belum disetujui, tampilkan peringatan setelah menu unit */}
+            {/* Bila perangkat belum disetujui, tampilkan peringatan setelah menu unit.
+                Status `null` berarti belum berhasil dibaca — bukan "belum terdaftar". */}
             {statusPerangkat !== 'approved' && (
               <KartuStatusPerangkat
-                status={statusPerangkat}
+                status={statusPerangkat ?? 'tidak_diketahui'}
                 perangkatAktif={perangkatAktif}
                 sedangMengajukan={sedangMengajukan}
                 onAjukan={tanganiAjukanPerangkat}
+                onMuatUlang={() => muatData()}
               />
             )}
 

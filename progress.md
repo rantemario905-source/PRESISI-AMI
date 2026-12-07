@@ -37,7 +37,23 @@
 
 ## 1. Status Terkini
 
-**Pekerjaan terbaru (2026-11-27, belum di-commit):** **beban render Jadwal Shift
+**Pekerjaan terbaru (2026-12-07, belum di-commit):** **perangkat tiba-tiba
+"tidak terbaca" (P1 + P2)**. P1: `src/utils/deviceHelper.js` menulis
+`device_token` ke `localStorage` **dan** cookie `presisi_ami_device_token`
+(`path=/`, 2 tahun, `SameSite=Lax`, `Secure` hanya di HTTPS); urutan baca
+localStorage → cookie → UUID baru, sehingga data situs yang dibersihkan browser
+tidak lagi membuat token baru. `hapusDeviceToken()` membersihkan keduanya.
+P2: `Dashboard` memakai status awal `null` ("belum diperiksa") alih-alih
+`'belum_terdaftar'`, sehingga kegagalan memuat tidak lagi dituduhkan sebagai
+perangkat asing; `KartuStatusPerangkat` mendapat keadaan **Belum Diperiksa** +
+tombol **Muat ulang** dan tidak lagi memakai fallback `belum_terdaftar`; dan
+`ajukanVerifikasiPerangkat()` mengembalikan data apa adanya bila status sudah
+`approved` sehingga perangkat yang sah tidak bisa turun menjadi `pending`.
+Tanpa perubahan server, RPC, DB, atau alur Admin IT; tidak ada perangkat yang
+direset. Diuji `tests/deviceHelper.test.js` (7 uji). `npm run lint` bersih,
+`npm test` **109/109**, `npm run build` lulus **8,85 dtk**.
+
+**Pekerjaan sebelumnya (2026-11-27, di-commit `d0eeb2b`):** **beban render Jadwal Shift
 dan pencarian Pengaduan Presensi**. Hook baru `src/hooks/useMediaQuery.js`
 memakai `useSyncExternalStore` sehingga tata letak HP dan desktop tidak lagi
 dibuat bersamaan: `JadwalShift.jsx` (grid ±35 pegawai × 31 hari × 2 tata letak,
@@ -1023,6 +1039,63 @@ dan `verifikasi_18` untuk hapus grup kosong.
 ---
 
 ## 3. Log Kronologis Pekerjaan
+
+### 2026-12-07 WITA — "Perangkat tidak terbaca" tidak lagi salah dilaporkan (P2)
+
+**Perubahan**
+- `Dashboard.jsx`: `statusPerangkat` mulai `null` (belum diperiksa), bukan
+  `'belum_terdaftar'`. Kartu atas memakai `statusPerangkat ?? 'tidak_diketahui'`
+  dan diberi `onMuatUlang`.
+- `KartuStatusPerangkat.jsx`: keadaan baru `tidak_diketahui` (label **Belum
+  Diperiksa**, pesan "Status perangkat belum dapat diperiksa. Muat ulang
+  halaman.", aksi **Muat ulang**); fallback `?? STATUS.belum_terdaftar` dihapus;
+  "Perangkat aktif" tidak ditampilkan saat status tak diketahui.
+- `deviceService.js`: `ajukanVerifikasiPerangkat()` mengembalikan data apa adanya
+  bila status sudah `approved`, sehingga pengajuan ulang tidak bisa menurunkan
+  perangkat sah menjadi `pending`.
+- `Dashboard.jsx`: pesan sukses membedakan "Perangkat ini sudah terverifikasi."
+
+**File**
+- `src/pages/Dashboard.jsx`, `src/components/kartu/KartuStatusPerangkat.jsx`,
+  `src/services/deviceService.js`, `AGENTS.md`, `progress.md`
+
+**Verifikasi**
+- `npm run lint` bersih, `npm test` **109/109**, `npm run build` lulus
+  **8,85 dtk**.
+
+**Catatan/risiko**
+- Perangkat yang tokennya benar-benar hilang (hapus semua data situs, domain
+  berbeda) tetap perlu reset Admin IT — itu perilaku yang disengaja.
+- Pagar `approved` di service belum punya uji otomatis (butuh tiruan Supabase);
+  dijaga lint + build + uji manual.
+- Uji manual belum dijalankan: (a) matikan jaringan → kartu **Belum Diperiksa**
+  + tombol **Muat ulang**, tanpa tombol Ajukan; (b) nyalakan jaringan → kartu
+  kembali **Terverifikasi** dan absen normal.
+
+### 2026-12-07 WITA — Token perangkat di localStorage + cookie (P1)
+
+**Perubahan**
+- `src/utils/deviceHelper.js`: `device_token` disimpan di `localStorage` dan
+  cookie `presisi_ami_device_token` (2 tahun, `path=/`, `SameSite=Lax`,
+  `Secure` hanya saat HTTPS). Urutan baca `localStorage → cookie → UUID baru`;
+  token dari cookie dipulihkan ke `localStorage`, dan sebaliknya.
+- `hapusDeviceToken()` menghapus kedua salinan.
+- Fallback sesi di memori bila kedua penyimpanan diblokir (mode privat).
+
+**File**
+- `src/utils/deviceHelper.js`, `tests/deviceHelper.test.js` (baru),
+  `AGENTS.md`, `progress.md`
+
+**Verifikasi**
+- `npm run lint` bersih, `npm test` **109/109** (7 uji baru),
+  `npm run build` lulus **13,63 dtk**.
+
+**Catatan/risiko**
+- Tidak menolong kasus domain berbeda (`github.io` vs `presisiami.my.id`) —
+  itu P4; maupun pengguna yang memilih "hapus semua cookie dan data situs".
+- Cookie tidak `HttpOnly` (harus dibaca JavaScript), setara `localStorage`.
+- Uji manual belum dijalankan: buka aplikasi, bersihkan `localStorage` saja
+  lewat DevTools, muat ulang — status perangkat harus tetap **Terverifikasi**.
 
 ### 2026-11-27 WITA — Tata letak ganda & pencarian Pengaduan Presensi
 

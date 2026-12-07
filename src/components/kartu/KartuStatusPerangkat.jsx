@@ -8,6 +8,12 @@ import Badge from '../ui/Badge.jsx'
 import Button from '../ui/Button.jsx'
 
 const STATUS = {
+  tidak_diketahui: {
+    varian: 'peringatan',
+    label: 'Belum Diperiksa',
+    pesan: 'Status perangkat belum dapat diperiksa. Muat ulang halaman.',
+    aksi: null,
+  },
   belum_terdaftar: {
     varian: 'peringatan',
     label: 'Belum Terdaftar',
@@ -51,8 +57,10 @@ export default function KartuStatusPerangkat({
   perangkatAktif,
   sedangMengajukan,
   onAjukan,
+  onMuatUlang,
 }) {
-  const info = STATUS[status] ?? STATUS.belum_terdaftar
+  const info = STATUS[status]
+  if (!info) return null
   const infoAktif = perangkatAktif?.info_perangkat
 
   if (status === 'approved') {
@@ -84,6 +92,7 @@ export default function KartuStatusPerangkat({
             Hubungi Tim IT untuk reset.
           </p>
         ) : (
+          status !== 'tidak_diketahui' &&
           infoAktif && (
             <span className="mt-2 block text-[11px] font-semibold opacity-80">
               Perangkat aktif: {infoAktif}
@@ -92,16 +101,22 @@ export default function KartuStatusPerangkat({
         )}
       </Alert>
 
-      {info.aksi && (
-        <Button
-          variant="utama"
-          size="md"
-          className="w-full"
-          onClick={onAjukan}
-          disabled={sedangMengajukan}
-        >
-          {sedangMengajukan ? 'Mengirim Pengajuan…' : info.aksi}
+      {status === 'tidak_diketahui' ? (
+        <Button variant="sekunder" size="md" className="w-full" onClick={onMuatUlang}>
+          Muat ulang
         </Button>
+      ) : (
+        info.aksi && (
+          <Button
+            variant="utama"
+            size="md"
+            className="w-full"
+            onClick={onAjukan}
+            disabled={sedangMengajukan}
+          >
+            {sedangMengajukan ? 'Mengirim Pengajuan…' : info.aksi}
+          </Button>
+        )
       )}
     </section>
   )

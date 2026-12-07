@@ -2,16 +2,27 @@
  * ==========================================================================
  * Device Binding — Penguncian Perangkat Pegawai
  * --------------------------------------------------------------------------
- * Menghasilkan `device_token` unik (UUID) yang disimpan di localStorage
- * browser pegawai. Token ini mengikat satu akun ke satu perangkat:
- * akun tidak dapat diabsenkan dari perangkat lain karena token perangkat
- * tersebut tidak terdaftar / belum disetujui Admin IT di database.
+ * Menghasilkan `device_token` unik (UUID) yang disimpan di dua tempat pada
+ * origin yang sama: `localStorage` (utama) dan cookie (cadangan). Token ini
+ * mengikat satu akun ke satu perangkat: akun tidak dapat diabsenkan dari
+ * perangkat lain karena token tersebut tidak terdaftar / belum disetujui
+ * Admin IT di database.
+ *
+ * Cadangan cookie menutup kasus `localStorage` dibersihkan browser (data
+ * situs, mode hemat, pembersih cache) yang sebelumnya membuat token baru
+ * sehingga perangkat yang sah terbaca sebagai perangkat asing.
  *
  * Kebijakan: 1 pegawai = 1 perangkat aktif (disetujui Admin IT).
  * ==========================================================================
  */
 
 const KUNCI_TOKEN = 'presisi_ami:device_token'
+// Cookie tidak boleh memuat titik dua, jadi nama kuncinya dibedakan.
+const KUNCI_COOKIE = 'presisi_ami_device_token'
+const UMUR_COOKIE = 63072000 // 2 tahun (detik)
+
+/** Token cadangan bila localStorage dan cookie sama-sama tidak tersedia */
+let tokenSesi = null
 
 /** Fallback bila crypto.randomUUID tidak tersedia (browser lama) */
 function buatUuid() {
@@ -23,26 +34,85 @@ function buatUuid() {
   })
 }
 
+function bacaLokal() {
+  try {
+    return window.localStorage.getItem(KUNCI_TOKEN) || null
+  } catch {
+    return null
+  }
+}
+
+function tulisLokal(token) {
+  try {
+    window.localStorage.setItem(KUNCI_TOKEN, token)
+    return true
+  } catch {
+    // localStorage diblokir (mode privat) → andalkan cookie.
+    return false
+  }
+}
+
+function bacaCookie() {
+  try {
+    const cocok = document.cookie.match(
+      new RegExp(`(?:^|; )${KUNCI_COOKIE}=([^;]*)`),
+    )
+    return cocok ? decodeURIComponent(cocok[1]) : null
+  } catch {
+    return null
+  }
+}
+
+function tulisCookie(token) {
+  try {
+    // `Secure` hanya di HTTPS agar cookie tetap tersimpan saat pengembangan
+    // di localhost (HTTP).
+    const aman =
+      typeof location !== 'undefined' && location.protocol === 'https:'
+        ? '; Secure'
+        : ''
+    document.cookie = `${KUNCI_COOKIE}=${encodeURIComponent(token)}; path=/; max-age=${UMUR_COOKIE}; SameSite=Lax${aman}`
+    return bacaCookie() === token
+  } catch {
+    return false
+  }
+}
+
+function hapusCookie() {
+  try {
+    document.cookie = `${KUNCI_COOKIE}=; path=/; max-age=0; SameSite=Lax`
+  } catch {
+    /* abaikan */
+  }
+}
+
 /**
- * Mengambil device_token dari localStorage; dibuat bila belum ada.
+ * Mengambil device_token; dipulihkan dari cookie bila localStorage kosong.
+ * Token baru hanya dibuat bila localStorage dan cookie sama-sama kosong.
  * @returns {string} device_token (UUID)
  */
 export function ambilDeviceToken() {
-  try {
-    let token = window.localStorage.getItem(KUNCI_TOKEN)
-    if (!token) {
-      token = buatUuid()
-      window.localStorage.setItem(KUNCI_TOKEN, token)
-    }
-    return token
-  } catch {
-    // localStorage tidak tersedia (mode privat) → token hanya berlaku
-    // selama sesi berjalan; status perangkat akan selalu "belum terdaftar".
-    if (!window.__presisiAmiTokenFallback) {
-      window.__presisiAmiTokenFallback = buatUuid()
-    }
-    return window.__presisiAmiTokenFallback
+  const diLokal = bacaLokal()
+  if (diLokal) {
+    if (bacaCookie() !== diLokal) tulisCookie(diLokal)
+    return diLokal
   }
+
+  const diCookie = bacaCookie()
+  if (diCookie) {
+    tulisLokal(diCookie)
+    return diCookie
+  }
+
+  const token = buatUuid()
+  const tersimpanLokal = tulisLokal(token)
+  const tersimpanCookie = tulisCookie(token)
+  if (!tersimpanLokal && !tersimpanCookie) {
+    // Keduanya diblokir: token hanya berlaku selama sesi berjalan.
+    if (!tokenSesi) tokenSesi = buatUuid()
+    return tokenSesi
+  }
+  return token
 }
 
 /**
@@ -61,6 +131,7 @@ export function infoPerangkat() {
 /**
  * Menghapus token perangkat dari perangkat ini (hanya untuk keperluan
  * debug/perbaikan mandiri; penguncian resmi tetap melalui Admin IT).
+ * Kedua salinan dihapus agar token lama tidak hidup lagi dari cookie.
  */
 export function hapusDeviceToken() {
   try {
@@ -68,4 +139,6 @@ export function hapusDeviceToken() {
   } catch {
     /* abaikan */
   }
+  hapusCookie()
+  tokenSesi = null
 }

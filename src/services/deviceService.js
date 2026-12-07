@@ -86,6 +86,12 @@ export async function ajukanVerifikasiPerangkat({ userId, deviceToken, infoPeran
     throw new Error(PESAN_TERIKAT)
   }
 
+  // Perangkat yang sudah disetujui tidak boleh turun kembali menjadi pending
+  // hanya karena pengajuan terkirim ulang (mis. setelah gagal memuat status).
+  if (statusAktif.status === 'approved') {
+    return statusAktif.data
+  }
+
   const { data, error } = await supabase
     .from('perangkat')
     .upsert(
