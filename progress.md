@@ -37,7 +37,7 @@
 
 ## 1. Status Terkini
 
-**Pekerjaan terbaru (2026-12-07, belum di-commit):** **perangkat tiba-tiba
+**Pekerjaan terbaru (2026-12-07, di-commit `bb89a7a`):** **perangkat tiba-tiba
 "tidak terbaca" (P1 + P2)**. P1: `src/utils/deviceHelper.js` menulis
 `device_token` ke `localStorage` **dan** cookie `presisi_ami_device_token`
 (`path=/`, 2 tahun, `SameSite=Lax`, `Secure` hanya di HTTPS); urutan baca
