@@ -160,7 +160,9 @@ export default function Pengaduan() {
                                 } ${jamPendek(baris.jam_mulai)}–${jamPendek(
                                   baris.jam_selesai,
                                 )}`
-                            : `Absen pulang · masuk ${formatJam(baris.jam_masuk)}`}
+                            : `Absen pulang tidak tercatat · masuk ${formatJam(
+                                baris.jam_masuk,
+                              )}`}
                         </p>
                       </div>
                       <Button

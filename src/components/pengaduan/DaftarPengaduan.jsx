@@ -8,7 +8,7 @@ import { Badge, Button } from '../ui/index.js'
 
 const LABEL_JENIS = {
   masuk: 'Absen masuk',
-  pulang: 'Absen pulang',
+  pulang: 'Absen pulang tidak tercatat',
 }
 
 function waktuPengaduan(baris) {

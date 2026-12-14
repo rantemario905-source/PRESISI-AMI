@@ -117,7 +117,9 @@ export function periksaLokasi(position, opsi = {}) {
     return {
       valid: false,
       kode: 'LUAR_RADIUS',
-      pesan: `Anda berada di luar radius ${MAX_RADIUS_METERS} meter dari ${'RSUD AMI'}. Jarak Anda saat ini ${Math.round(jarak)} meter dari rumah sakit.`,
+      pesan: `Anda berada di luar radius ${MAX_RADIUS_METERS} meter dari RSUD AMI. Jarak Anda ${Math.round(
+        jarak,
+      )} meter, akurasi GPS ±${Math.round(akurasi)} m.`,
       jarak,
       koordinat,
       akurasi,
@@ -135,42 +137,63 @@ export function periksaLokasi(position, opsi = {}) {
   }
 }
 
+const PESAN_GALAT_LOKASI = {
+  1:
+    'Akses lokasi diblokir browser. Klik ikon gembok/pengaturan di sebelah kiri address bar → ' +
+    'Izin Lokasi → Izinkan, lalu muat ulang halaman. Pastikan juga layanan lokasi perangkat aktif.',
+  2: 'Posisi perangkat tidak tersedia. Pastikan GPS/layanan lokasi aktif.',
+  3: 'Waktu membaca lokasi habis. Berdiri di area terbuka lalu tekan absen lagi.',
+}
+
 /**
- * Meminta izin & membaca posisi GPS perangkat (sekali jalan).
- * @returns {Promise<GeolocationPosition>}
+ * Urutan percobaan pembacaan lokasi. Percobaan kedua dan ketiga boleh memakai
+ * titik berumur ≤ 60 detik agar absen tidak gagal hanya karena GPS perangkat
+ * lambat memperoleh titik baru (parkiran beratap, malam hari, hemat baterai).
  */
-export function dapatkanLokasi() {
+const PERCOBAAN_LOKASI = [
+  { timeout: 15000, maximumAge: 0 },
+  { timeout: 10000, maximumAge: 60000 },
+  { timeout: 10000, maximumAge: 60000 },
+]
+
+function bacaPosisi({ timeout, maximumAge }) {
   return new Promise((resolve, reject) => {
-    if (!('geolocation' in navigator)) {
-      reject(new Error('Perangkat/browser ini tidak mendukung pembacaan lokasi.'))
-      return
-    }
-
-    // Geolocation hanya berjalan di konteks aman (HTTPS / localhost / 127.0.0.1).
-    // Membuka lewat IP jaringan (mis. http://192.168.1.5:5173) akan diblokir browser.
-    if (!window.isSecureContext) {
-      reject(
-        new Error(
-          'Akses lokasi diblokir karena alamat tidak aman. Buka aplikasi melalui http://localhost:5173 ' +
-            '(bukan alamat IP jaringan), atau gunakan HTTPS.',
-        ),
-      )
-      return
-    }
-
-    navigator.geolocation.getCurrentPosition(resolve, (err) => {
-      const pesan = {
-        1:
-          'Akses lokasi diblokir browser. Klik ikon gembok/pengaturan di sebelah kiri address bar → ' +
-          'Izin Lokasi → Izinkan, lalu muat ulang halaman. Pastikan juga layanan lokasi perangkat aktif.',
-        2: 'Posisi perangkat tidak tersedia. Pastikan GPS/layanan lokasi aktif.',
-        3: 'Waktu membaca lokasi habis. Coba lagi.',
-      }
-      reject(new Error(pesan[err.code] || 'Gagal membaca lokasi perangkat.'))
-    }, {
-      enableHighAccuracy: true, // diwajibkan spesifikasi
-      timeout: 15000,
-      maximumAge: 0,
+    navigator.geolocation.getCurrentPosition(resolve, reject, {
+      enableHighAccuracy: true,
+      timeout,
+      maximumAge,
     })
   })
+}
+
+/**
+ * Meminta izin & membaca posisi GPS perangkat (dengan percobaan ulang).
+ * @returns {Promise<GeolocationPosition>}
+ */
+export async function dapatkanLokasi() {
+  if (!('geolocation' in navigator)) {
+    throw new Error('Perangkat/browser ini tidak mendukung pembacaan lokasi.')
+  }
+
+  // Geolocation hanya berjalan di konteks aman (HTTPS / localhost / 127.0.0.1).
+  // Membuka lewat IP jaringan (mis. http://192.168.1.5:5173) akan diblokir browser.
+  if (!window.isSecureContext) {
+    throw new Error(
+      'Akses lokasi diblokir karena alamat tidak aman. Buka aplikasi melalui http://localhost:5173 ' +
+        '(bukan alamat IP jaringan), atau gunakan HTTPS.',
+    )
+  }
+
+  let galat = null
+  for (const opsi of PERCOBAAN_LOKASI) {
+    try {
+      return await bacaPosisi(opsi)
+    } catch (err) {
+      galat = err
+      // Izin ditolak tidak akan berubah bila diulang.
+      if (err?.code === 1) break
+    }
+  }
+
+  throw new Error(PESAN_GALAT_LOKASI[galat?.code] || 'Gagal membaca lokasi perangkat.')
 }

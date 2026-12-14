@@ -37,7 +37,21 @@
 
 ## 1. Status Terkini
 
-**Pekerjaan terbaru (2026-12-07, di-commit `bb89a7a`):** **perangkat tiba-tiba
+**Pekerjaan terbaru (2026-12-14, belum di-commit):** **radius tetap 120 meter +
+perbaikan pembacaan GPS**. Rencana menaikkan radius ke 200 m dibatalkan karena
+parkiran ternyata sudah masuk radius 120 m. Perubahan radius dikembalikan:
+`MAX_RADIUS_METERS` = 120, komentar/teks radius di `geofencing.js`,
+`PanelAbsen.jsx`, `attendanceService.js`, dan `DataPegawai.jsx` kembali 120 m,
+`schema.sql` dan `README.md` dikembalikan ke HEAD, serta
+`supabase/migrations/45_radius_200_meter.sql` dan `supabase/verifikasi_45.sql`
+dihapus (tidak pernah dijalankan). Yang dipertahankan: `dapatkanLokasi()`
+mengulang pembacaan GPS hingga 3 kali (15 dtk lalu 2 x 10 dtk dengan titik
+berumur ≤ 60 dtk, berhenti bila izin ditolak), pesan `LUAR_RADIUS` menyebut
+jarak **dan** akurasi GPS, dan kartu pengaduan menyebut **"Absen pulang tidak
+tercatat"**. `npm run lint` bersih, `npm test` **111/111**, `npm run build`
+lulus **9,38 dtk**.
+
+**Pekerjaan sebelumnya (2026-12-07, di-commit `bb89a7a`):** **perangkat tiba-tiba
 "tidak terbaca" (P1 + P2)**. P1: `src/utils/deviceHelper.js` menulis
 `device_token` ke `localStorage` **dan** cookie `presisi_ami_device_token`
 (`path=/`, 2 tahun, `SameSite=Lax`, `Secure` hanya di HTTPS); urutan baca
@@ -1039,6 +1053,77 @@ dan `verifikasi_18` untuk hapus grup kosong.
 ---
 
 ## 3. Log Kronologis Pekerjaan
+
+### 2026-12-14 WITA - Radius 200 m dibatalkan, tetap 120 m
+
+**Perubahan**
+- Rencana radius 200 m dibatalkan: parkiran sudah masuk radius 120 m. Seluruh
+  perubahan radius dikembalikan ke 120 m dan berkas migrasi/verifikasi 45
+  dihapus karena belum pernah dijalankan (tidak ada rollback DB).
+- Tiga perbaikan klien tetap dipertahankan: retry GPS 3×, pesan luar radius
+  menyebut jarak + akurasi, dan label **"Absen pulang tidak tercatat"**.
+
+**File**
+- `src/config/constants.js`, `src/utils/geofencing.js` (komentar radius),
+  `src/components/PanelAbsen.jsx`, `src/services/attendanceService.js`,
+  `src/pages/admin/DataPegawai.jsx`
+- `supabase/schema.sql` dan `README.md` dikembalikan ke HEAD
+- `supabase/migrations/45_radius_200_meter.sql`, `supabase/verifikasi_45.sql`
+  dihapus
+- `tests/geofencing.test.js` (uji radius kembali 120 m), `AGENTS.md`,
+  `progress.md`
+
+**Verifikasi**
+- `npm run lint` bersih.
+- `npm test` **111/111** lulus (termasuk batas 119/121 m, sinkron klien ↔
+  migrasi 44 ↔ `schema.sql`, dan 2 uji ulang `dapatkanLokasi`).
+- `npm run build` lulus **9,38 dtk**.
+
+**Catatan/risiko**
+- Server tetap 120 m (migrasi 44), jadi tidak ada tindakan SQL yang diperlukan.
+- Belum di-commit; menunggu perintah user.
+
+### 2026-12-14 WITA - Radius absensi 200 meter & perbaikan pembacaan GPS
+
+**Perubahan**
+- Radius geofencing 120 → **200 meter** karena area parkiran berada di luar
+  120 m dari titik pusat. Hanya angka radius yang berubah; validasi perangkat,
+  anti Fake GPS, akurasi 50 m, jadwal, jendela absen, dan `bebas_radius` tetap.
+- `dapatkanLokasi()` mengulang pembacaan GPS hingga 3 kali: 15 dtk tanpa cache,
+  lalu 2 x 10 dtk dengan titik berumur ≤ 60 dtk; berhenti lebih awal bila izin
+  lokasi ditolak (`code 1`).
+- Pesan `LUAR_RADIUS` kini menyebut jarak **dan** akurasi GPS
+  (`akurasi GPS ±X m`).
+- Kartu pengaduan menyebut **"Absen pulang tidak tercatat"** alih-alih
+  "Absen pulang".
+
+**File**
+- `src/config/constants.js`, `src/utils/geofencing.js`,
+  `src/components/PanelAbsen.jsx`, `src/services/attendanceService.js`,
+  `src/pages/admin/DataPegawai.jsx`
+- `src/components/pengaduan/DaftarPengaduan.jsx`, `src/pages/Pengaduan.jsx`
+- `supabase/migrations/45_radius_200_meter.sql`,
+  `supabase/verifikasi_45.sql`, `supabase/schema.sql`
+- `tests/geofencing.test.js`, `README.md`, `AGENTS.md`, `progress.md`
+
+**Verifikasi**
+- `npm run lint` bersih.
+- `npm test` **111/111** lulus (termasuk batas 199/201 m, kesesuaian klien ↔
+  migrasi 45 ↔ `schema.sql`, dan 2 uji ulang `dapatkanLokasi`).
+- `npm run build` lulus **11,74 dtk**.
+
+**Catatan/risiko**
+- **Migrasi 45 belum dijalankan** di Supabase; server masih 120 m sampai
+  dijalankan, sehingga klien 200 m dan server belum sepadan. Jalankan
+  `45_radius_200_meter.sql` lalu `verifikasi_45.sql`.
+- Cakupan 200 m dari satu titik pusat juga mencakup jalan/bangunan sekitar;
+  pengaman lain (device binding, anti Fake GPS, akurasi ≤ 50 m, jendela waktu)
+  tidak berubah.
+- Belum di-commit; menunggu perintah user.
+
+**Koreksi I-202 (2026-12-14):** radius 200 m dibatalkan; parkiran sudah masuk
+120 m. Migrasi 45 dan `verifikasi_45.sql` dihapus, klien dan `schema.sql`
+kembali 120 m. Entri ini dipertahankan sebagai riwayat.
 
 ### 2026-12-07 WITA — "Perangkat tidak terbaca" tidak lagi salah dilaporkan (P2)
 
@@ -4941,6 +5026,8 @@ dan `verifikasi_18` untuk hapus grup kosong.
 | B-51 | Uji manual kandidat absen pulang: belum muncul sebelum jam tutup, muncul setelahnya (reguler & shift malam) | `src/pages/Pengaduan.jsx` | **Belum:** server sudah aktif; menunggu uji manual user |
 | B-52 | ~~Migrasi 43 (radius absensi 80 m) belum dijalankan di Supabase~~ | `supabase/migrations/43_radius_80_meter.sql` | **Selesai:** migrasi 43 dijalankan user 2026-11-13; digantikan migrasi 44 |
 | B-53 | ~~Migrasi 44 (radius absensi 120 m) belum dijalankan di Supabase~~ | `supabase/migrations/44_radius_120_meter.sql` | **Selesai:** migrasi 44 dijalankan & `verifikasi_44.sql` lulus (laporan user 2026-11-14) |
+| B-54 | ~~Migrasi 45 (radius absensi 200 m) belum dijalankan di Supabase~~ | - | **Dibatalkan:** radius tetap 120 m; migrasi 45 dan `verifikasi_45.sql` dihapus |
+| B-55 | Uji manual perbaikan GPS: absen dari parkiran (≤120 m) diterima, retry GPS berjalan, pesan luar radius menyebut akurasi | `src/utils/geofencing.js` | **Belum:** menunggu uji manual user |
 | B-37 | ~~Uji manual tukar shift, laporan, & cetak jadwal F4 landscape~~ | - | **Selesai:** tukar shift, laporan, dan cetak F4 sudah aman (laporan user 2026-11-05) |
 | B-4 | ~~`npm run build` belum dijalankan~~ | — | **Selesai:** lulus 2026-10-25 12:24 |
 | B-5 | ~~README menyebut Fase 1–7 saja~~ | — | **Selesai:** diperbarui ke Fase 1–8 + impor |

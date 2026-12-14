@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { RSUD_AMI, MAX_RADIUS_METERS } from '../src/config/constants.js'
-import { haversineMeter, periksaLokasi } from '../src/utils/geofencing.js'
+import { haversineMeter, periksaLokasi, dapatkanLokasi } from '../src/utils/geofencing.js'
 
 function posisi(lat, lng, akurasi = 10) {
   return { coords: { latitude: lat, longitude: lng, accuracy: akurasi } }
@@ -38,8 +38,14 @@ test('periksaLokasi menerima lokasi ±95 meter (kasus kantor belakang)', () => {
 })
 
 test('batas 120 meter: 119 m diterima, 121 m ditolak', () => {
-  assert.equal(periksaLokasi(posisi(RSUD_AMI.lat + 0.00107, RSUD_AMI.lng)).kode, 'VALID')
-  assert.equal(periksaLokasi(posisi(RSUD_AMI.lat + 0.00109, RSUD_AMI.lng)).kode, 'LUAR_RADIUS')
+  // 1 derajat lintang ≈ 111.195 m pada R=6371000.
+  const perLat = (meter) => meter / 111194.9
+  const dalam = periksaLokasi(posisi(RSUD_AMI.lat + perLat(119), RSUD_AMI.lng))
+  const luar = periksaLokasi(posisi(RSUD_AMI.lat + perLat(121), RSUD_AMI.lng))
+  assert.equal(dalam.kode, 'VALID')
+  assert.ok(dalam.jarak > 118 && dalam.jarak < 120)
+  assert.equal(luar.kode, 'LUAR_RADIUS')
+  assert.ok(luar.jarak > 120 && luar.jarak < 122)
 })
 
 test('periksaLokasi mengizinkan luar radius untuk pegawai dengan pengecualian', () => {
@@ -48,7 +54,7 @@ test('periksaLokasi mengizinkan luar radius untuk pegawai dengan pengecualian', 
   })
   assert.equal(hasil.valid, true)
   assert.equal(hasil.kode, 'VALID_LUAR_RADIUS')
-  assert.ok(hasil.jarak > 200)
+  assert.ok(hasil.jarak > 120)
 })
 
 test('pengecualian radius tidak mematikan deteksi Fake GPS', () => {
@@ -92,10 +98,80 @@ test('radius klien dan server sama-sama 120 meter', () => {
   const awalMigrasi = migrasi.indexOf('create or replace function public.submit_presensi(')
   assert.ok(awalMigrasi >= 0, 'submit_presensi tidak ditemukan di migrasi 44')
   assert.match(migrasi.slice(awalMigrasi), /v_jarak > 120/)
-  assert.doesNotMatch(migrasi.slice(awalMigrasi), /v_jarak > 80/)
+  assert.doesNotMatch(migrasi.slice(awalMigrasi), /v_jarak > 80|v_jarak > 200/)
 
   const akhirSchema = schema.lastIndexOf('create or replace function public.submit_presensi(')
   assert.ok(akhirSchema >= 0, 'submit_presensi tidak ditemukan di schema.sql')
   assert.match(schema.slice(akhirSchema), /v_jarak > 120/)
-  assert.doesNotMatch(schema.slice(akhirSchema), /v_jarak > 80|v_jarak > 50/)
+  assert.doesNotMatch(schema.slice(akhirSchema), /v_jarak > 80|v_jarak > 50|v_jarak > 200/)
+})
+
+test('dapatkanLokasi mengulang pembacaan GPS sebelum menyerah', async () => {
+  const simpan = (nama) => Object.getOwnPropertyDescriptor(globalThis, nama)
+  const asliNavigator = simpan('navigator')
+  const asliWindow = simpan('window')
+  let panggilan = 0
+
+  Object.defineProperty(globalThis, 'navigator', {
+    configurable: true,
+    value: {
+      geolocation: {
+        getCurrentPosition(sukses, gagal) {
+          panggilan += 1
+          if (panggilan < 3) gagal({ code: 3 })
+          else sukses({ coords: { latitude: -0.23, longitude: 117.41, accuracy: 10 } })
+        },
+      },
+    },
+  })
+  Object.defineProperty(globalThis, 'window', {
+    configurable: true,
+    value: { isSecureContext: true },
+  })
+
+  try {
+    const hasil = await dapatkanLokasi()
+    assert.equal(panggilan, 3)
+    assert.equal(hasil.coords.latitude, -0.23)
+  } finally {
+    kembalikan('navigator', asliNavigator)
+    kembalikan('window', asliWindow)
+  }
+
+  function kembalikan(nama, deskriptor) {
+    if (deskriptor) Object.defineProperty(globalThis, nama, deskriptor)
+    else delete globalThis[nama]
+  }
+})
+
+test('dapatkanLokasi tidak mengulang bila izin lokasi ditolak', async () => {
+  const asliNavigator = Object.getOwnPropertyDescriptor(globalThis, 'navigator')
+  const asliWindow = Object.getOwnPropertyDescriptor(globalThis, 'window')
+  let panggilan = 0
+
+  Object.defineProperty(globalThis, 'navigator', {
+    configurable: true,
+    value: {
+      geolocation: {
+        getCurrentPosition(_sukses, gagal) {
+          panggilan += 1
+          gagal({ code: 1 })
+        },
+      },
+    },
+  })
+  Object.defineProperty(globalThis, 'window', {
+    configurable: true,
+    value: { isSecureContext: true },
+  })
+
+  try {
+    await assert.rejects(dapatkanLokasi(), /diblokir browser/i)
+    assert.equal(panggilan, 1)
+  } finally {
+    if (asliNavigator) Object.defineProperty(globalThis, 'navigator', asliNavigator)
+    else delete globalThis.navigator
+    if (asliWindow) Object.defineProperty(globalThis, 'window', asliWindow)
+    else delete globalThis.window
+  }
 })
