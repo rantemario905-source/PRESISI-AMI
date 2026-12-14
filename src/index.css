@@ -582,6 +582,14 @@
   background: #c7d2fe;
 }
 
+.sel-reguler {
+  background: #a7f3d0;
+}
+
+.sel-middle {
+  background: #ddd6fe;
+}
+
 .sel-lain {
   background: #e5e7eb;
 }

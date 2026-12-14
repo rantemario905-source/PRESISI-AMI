@@ -17,6 +17,8 @@ export function kelasShift(nama) {
   if (teks.includes('pagi')) return 'pagi'
   if (teks.includes('siang')) return 'siang'
   if (teks.includes('malam')) return 'malam'
+  if (teks.includes('reguler')) return 'reguler'
+  if (teks.includes('middle')) return 'middle'
   return 'lain'
 }
 

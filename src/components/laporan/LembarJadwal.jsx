@@ -68,15 +68,23 @@ export default function LembarJadwal({
       </table>
 
       <div className="legenda-jadwal">
-        <span className="legenda-item">
-          <span className="legenda-warna sel-pagi" aria-hidden="true" /> Pagi
-        </span>
-        <span className="legenda-item">
-          <span className="legenda-warna sel-siang" aria-hidden="true" /> Siang
-        </span>
-        <span className="legenda-item">
-          <span className="legenda-warna sel-malam" aria-hidden="true" /> Malam
-        </span>
+        {[
+          ...new Set(
+            matriks.flatMap((baris) =>
+              baris.sel
+                .map((sel) => sel.shift?.nama_shift)
+                .filter(Boolean),
+            ),
+          ),
+        ].map((nama) => (
+          <span key={nama} className="legenda-item">
+            <span
+              className={`legenda-warna sel-${kelasShift(nama)}`}
+              aria-hidden="true"
+            />{' '}
+            {nama}
+          </span>
+        ))}
       </div>
 
       <div className="ttd-laporan ttd-jadwal">

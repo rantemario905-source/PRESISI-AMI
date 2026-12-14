@@ -56,6 +56,8 @@ const KELAS_SHIFT = {
   pagi: 'bg-sky-100 text-sky-800 ring-sky-200 hover:bg-sky-200',
   siang: 'bg-amber-100 text-amber-800 ring-amber-200 hover:bg-amber-200',
   malam: 'bg-indigo-100 text-indigo-800 ring-indigo-200 hover:bg-indigo-200',
+  reguler: 'bg-emerald-100 text-emerald-800 ring-emerald-200 hover:bg-emerald-200',
+  middle: 'bg-violet-100 text-violet-800 ring-violet-200 hover:bg-violet-200',
 }
 
 function kunciShift(nama) {

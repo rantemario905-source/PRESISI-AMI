@@ -8,10 +8,12 @@ import {
 } from '../src/utils/jadwalCetak.js'
 import { PENANDA_TANGAN_LAPORAN } from '../src/config/constants.js'
 
-test('kelasShift mengenali Pagi, Siang, dan Malam', () => {
+test('kelasShift mengenali Pagi, Siang, Malam, Reguler, dan Middle', () => {
   assert.equal(kelasShift('Pagi'), 'pagi')
   assert.equal(kelasShift('Siang'), 'siang')
   assert.equal(kelasShift('Malam'), 'malam')
+  assert.equal(kelasShift('Reguler'), 'reguler')
+  assert.equal(kelasShift('Middle'), 'middle')
   assert.equal(kelasShift('Shift Khusus'), 'lain')
   assert.equal(kelasShift(null), 'lain')
 })

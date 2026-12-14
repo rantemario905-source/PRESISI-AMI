@@ -37,7 +37,16 @@
 
 ## 1. Status Terkini
 
-**Pekerjaan terbaru (2026-12-14, belum di-commit):** **radius tetap 120 meter +
+**Pekerjaan terbaru (2026-12-14, belum di-commit):** **warna shift Reguler dan
+Middle**. Sebelumnya keduanya jatuh ke warna netral karena hanya Pagi/Siang/Malam
+yang dipetakan. Kini `KELAS_SHIFT` di `JadwalShift.jsx` memakai hijau (emerald)
+untuk **Reguler** dan ungu (violet) untuk **Middle**, dipakai sel grid dan
+legenda; cetak F4 mendapat `.sel-reguler`/`.sel-middle`; `kelasShift()` di
+`jadwalCetak.js` mengenali kedua nama; legenda cetak dibuat mengikuti shift yang
+benar-benar ada di bulan itu (bukan hanya Pagi/Siang/Malam). `npm run lint`
+bersih, `npm test` **111/111**, `npm run build` lulus **9,98 dtk**.
+
+**Pekerjaan sebelumnya (2026-12-14):** **radius tetap 120 meter +
 perbaikan pembacaan GPS**. Rencana menaikkan radius ke 200 m dibatalkan karena
 parkiran ternyata sudah masuk radius 120 m. Perubahan radius dikembalikan:
 `MAX_RADIUS_METERS` = 120, komentar/teks radius di `geofencing.js`,
@@ -1053,6 +1062,30 @@ dan `verifikasi_18` untuk hapus grup kosong.
 ---
 
 ## 3. Log Kronologis Pekerjaan
+
+### 2026-12-14 WITA - Warna shift Reguler dan Middle
+
+**Perubahan**
+- Shift `Reguler` kini hijau (emerald) dan `Middle` ungu (violet) di grid
+  Jadwal Shift, legenda grid, serta cetak F4; sebelumnya keduanya netral karena
+  hanya Pagi/Siang/Malam yang dipetakan.
+- Legenda cetak jadwal mengikuti shift yang benar-benar ada pada bulan itu,
+  bukan lagi tiga entri tetap.
+
+**File**
+- `src/pages/admin/JadwalShift.jsx` (`KELAS_SHIFT`)
+- `src/index.css` (`.sel-reguler`, `.sel-middle`)
+- `src/utils/jadwalCetak.js` (`kelasShift`)
+- `src/components/laporan/LembarJadwal.jsx` (legenda dinamis)
+- `tests/jadwalCetak.test.js`, `AGENTS.md`, `progress.md`
+
+**Verifikasi**
+- `npm run lint` bersih, `npm test` **111/111**, `npm run build` lulus **9,98 dtk**.
+
+**Catatan/risiko**
+- Nama master shift harus tepat `Reguler` dan `Middle` agar grid memakai warna
+  khusus; nama lain tetap netral. Tanpa perubahan DB.
+- Belum di-commit.
 
 ### 2026-12-14 WITA - Radius 200 m dibatalkan, tetap 120 m
 
